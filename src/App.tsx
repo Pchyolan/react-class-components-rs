@@ -1,159 +1,167 @@
-import React from 'react';
+import { useEffect, useState } from 'react';
+
+import {
+  Outlet,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom';
+
 import Search from './components/Search';
+
 import Results from './components/Results';
+
 import Loader from './components/Loader';
+
+import { useLocalStorage } from './hooks/useLocalStorage';
+
 import type { Character } from './types';
+
 import './App.css';
 
-type AppState = {
-  search: string;
-  characters: Character[];
-  loading: boolean;
-  error: string;
-  crashApp: boolean;
-  lastSearch: string;
-};
+function App() {
+  const [searchParams, setSearchParams] =
+    useSearchParams();
 
-class App extends React.Component<object, AppState> {
-  state: AppState = {
-    search: '',
-    characters: [],
-    loading: false,
-    error: '',
-    crashApp: false,
-    lastSearch: '',
-  };
+  const navigate = useNavigate();
 
-  componentDidMount() {
-    const savedSearch =
-      localStorage.getItem('search') || '';
+  const page =
+    Number(searchParams.get('page')) || 1;
 
-    this.setState({
-      search: savedSearch,
-      lastSearch: savedSearch,
-    });
+  const [search, setSearch] =
+    useLocalStorage('search', '');
 
-    this.fetchCharacters(savedSearch);
-  }
+  const [characters, setCharacters] =
+    useState<Character[]>([]);
 
-  fetchCharacters = async (
-    searchTerm: string
-  ) => {
-    this.setState({
-      loading: true,
-      error: '',
-    });
+  const [loading, setLoading] =
+    useState(false);
 
-    try {
-      const url = searchTerm
-        ? `https://rickandmortyapi.com/api/character/?name=${searchTerm}`
-        : 'https://rickandmortyapi.com/api/character';
+  const [error, setError] = useState('');
 
-      const response = await fetch(url);
+  useEffect(() => {
+    const loadCharacters = async () => {
+      setLoading(true);
 
-      const data = await response.json();
+      setError('');
 
-      if (response.status === 404) {
-        this.setState({
-          characters: [],
-          loading: false,
-        });
+      try {
+        const url = search
+          ? `https://rickandmortyapi.com/api/character/?page=${page}&name=${search}`
+          : `https://rickandmortyapi.com/api/character?page=${page}`;
 
-        return;
+        const response = await fetch(url);
+
+        const data = await response.json();
+
+        if (response.status === 404) {
+          setCharacters([]);
+
+          setLoading(false);
+
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error();
+        }
+
+        setCharacters(data.results);
+
+        setLoading(false);
+      } catch {
+        setError('Something went wrong');
+
+        setLoading(false);
       }
+    };
 
-      if (!response.ok) {
-        throw new Error();
-      }
+    loadCharacters();
+  }, [page, search]);
 
-      setTimeout(() => {
-        this.setState({
-          characters: data.results,
-          loading: false,
-        });
-      }, 300);
-    } catch {
-      this.setState({
-        error: 'Something went wrong',
-        loading: false,
-      });
-    }
-  };
+  const handleSearch = () => {
+    const trimmedSearch = search.trim();
 
-  handleInputChange = (value: string) => {
-    this.setState({
-      search: value,
+    setSearch(trimmedSearch);
+
+    setSearchParams({
+      page: '1',
     });
   };
 
-  handleSearch = () => {
-    const trimmedSearch =
-      this.state.search.trim();
+  const nextPage = () => {
+    setSearchParams({
+      page: String(page + 1),
+    });
+  };
 
-    if (
-      trimmedSearch ===
-      this.state.lastSearch
-    ) {
+  const prevPage = () => {
+    if (page === 1) {
       return;
     }
 
-    localStorage.setItem(
-      'search',
-      trimmedSearch
-    );
-
-    this.setState({
-      lastSearch: trimmedSearch,
-    });
-
-    this.fetchCharacters(trimmedSearch);
-  };
-
-  triggerError = () => {
-    this.setState({
-      crashApp: true,
+    setSearchParams({
+      page: String(page - 1),
     });
   };
 
-  render() {
-    if (this.state.crashApp) {
-      throw new Error('Test error');
-    }
-
-    return (
-      <div className="app">
-        <h1 className="title">
-          Character Search App
-        </h1>
-
-        <Search
-          value={this.state.search}
-          onChange={this.handleInputChange}
-          onSearch={this.handleSearch}
-        />
-
-        {this.state.loading && <Loader />}
-
-        {this.state.error && (
-          <h2>{this.state.error}</h2>
-        )}
-
-        {!this.state.loading &&
-          !this.state.error && (
-            <Results
-              characters={this.state.characters}
-            />
-          )}
+  return (
+    <div className="app">
+      <nav className="nav">
+        <button onClick={() => navigate('/')}>
+          Home
+        </button>
 
         <button
-          className="error-button"
-          onClick={this.triggerError}
+          onClick={() => navigate('/about')}
         >
-          Error Button
+          About
         </button>
+      </nav>
+
+      <h1 className="title">
+        Character Search App
+      </h1>
+
+      <Search
+        value={search}
+        onChange={setSearch}
+        onSearch={handleSearch}
+      />
+
+      {loading && <Loader />}
+
+      {error && <h2>{error}</h2>}
+
+      <div className="content-layout">
+        <div className="results-side">
+          {!loading && !error && (
+            <>
+              <Results
+                characters={characters}
+                page={page}
+              />
+
+              <div className="pagination">
+                <button onClick={prevPage}>
+                  Prev
+                </button>
+
+                <span>Page {page}</span>
+
+                <button onClick={nextPage}>
+                  Next
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="details-side">
+          <Outlet />
+        </div>
       </div>
-    );
-  }
+    </div>
+  );
 }
 
 export default App;
