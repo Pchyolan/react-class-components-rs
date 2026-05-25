@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { BrowserRouter } from 'react-router-dom';
+import { ThemeProvider } from './context/ThemeContext';
 
 const mockFetch = (
     ok: boolean,
@@ -39,9 +40,11 @@ describe('App', () => {
         ]);
 
         render(
-            <BrowserRouter>
-                <App />
-            </BrowserRouter>
+            <ThemeProvider>
+                <BrowserRouter>
+                    <App />
+                </BrowserRouter>
+            </ThemeProvider>
         );
 
         expect(screen.getByDisplayValue('Rick')).toBeInTheDocument();
@@ -59,9 +62,11 @@ describe('App', () => {
         ]);
 
         render(
-            <BrowserRouter>
-                <App />
-            </BrowserRouter>
+            <ThemeProvider>
+                <BrowserRouter>
+                    <App />
+                </BrowserRouter>
+            </ThemeProvider>
         );
 
         const input = screen.getByPlaceholderText('Search character...');
@@ -83,9 +88,11 @@ describe('App', () => {
         mockFetch(false, 404);
 
         render(
-            <BrowserRouter>
-                <App />
-            </BrowserRouter>
+            <ThemeProvider>
+                <BrowserRouter>
+                    <App />
+                </BrowserRouter>
+            </ThemeProvider>
         );
 
         expect(
@@ -99,9 +106,11 @@ describe('App', () => {
         );
 
         render(
-            <BrowserRouter>
-                <App />
-            </BrowserRouter>
+            <ThemeProvider>
+                <BrowserRouter>
+                    <App />
+                </BrowserRouter>
+            </ThemeProvider>
         );
 
         expect(
@@ -121,9 +130,11 @@ describe('App', () => {
         ]);
 
         render(
-            <BrowserRouter>
-                <App />
-            </BrowserRouter>
+            <ThemeProvider>
+                <BrowserRouter>
+                    <App />
+                </BrowserRouter>
+            </ThemeProvider>
         );
 
         await userEvent.click(

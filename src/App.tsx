@@ -18,7 +18,13 @@ import type { Character } from './types';
 
 import './App.css';
 
+import { useTheme } from './context/useTheme';
+
+import { SelectedItemsFlyout } from './components/flyout/SelectedItemsFlyout';
+
 function App() {
+  const { theme, toggleTheme } = useTheme();
+
   const [searchParams, setSearchParams] =
     useSearchParams();
 
@@ -107,9 +113,14 @@ function App() {
   return (
     <div className="app">
       <nav className="nav">
+        <button onClick={toggleTheme}>
+          Theme: {theme}
+        </button>
+
         <button onClick={() => navigate('/')}>
           Home
         </button>
+
 
         <button
           onClick={() => navigate('/about')}
@@ -160,6 +171,7 @@ function App() {
           <Outlet />
         </div>
       </div>
+      <SelectedItemsFlyout />
     </div>
   );
 }

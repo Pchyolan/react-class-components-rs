@@ -18,31 +18,36 @@ import DetailsPage from './pages/DetailsPage';
 
 import NotFoundPage from './pages/NotFoundPage';
 
+import { ThemeProvider } from './context/ThemeContext';
+
+
 ReactDOM.createRoot(
   document.getElementById('root')!
 ).render(
   <React.StrictMode>
-    <BrowserRouter>
-      <ErrorBoundary>
-        <Routes>
-          <Route path="/" element={<App />}>
+    <ThemeProvider>
+      <BrowserRouter>
+        <ErrorBoundary>
+          <Routes>
+            <Route path="/" element={<App />}>
+              <Route
+                path="details/:id"
+                element={<DetailsPage />}
+              />
+            </Route>
+
             <Route
-              path="details/:id"
-              element={<DetailsPage />}
+              path="/about"
+              element={<AboutPage />}
             />
-          </Route>
 
-          <Route
-            path="/about"
-            element={<AboutPage />}
-          />
-
-          <Route
-            path="*"
-            element={<NotFoundPage />}
-          />
-        </Routes>
-      </ErrorBoundary>
-    </BrowserRouter>
+            <Route
+              path="*"
+              element={<NotFoundPage />}
+            />
+          </Routes>
+        </ErrorBoundary>
+      </BrowserRouter>
+    </ThemeProvider>
   </React.StrictMode>
 );
