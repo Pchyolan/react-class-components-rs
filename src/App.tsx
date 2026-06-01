@@ -1,20 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useSearchParams, Outlet, useNavigate } from 'react-router-dom';
 
-import {
-  Outlet,
-  useNavigate,
-  useSearchParams,
-} from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 
 import Search from './components/Search';
-
 import Results from './components/Results';
-
 import Loader from './components/Loader';
 
 import { useLocalStorage } from './hooks/useLocalStorage';
-
-import type { Character } from './types';
+import { useCharactersQuery } from './hooks/useCharactersQuery';
 
 import './App.css';
 
@@ -24,6 +17,8 @@ import { SelectedItemsFlyout } from './components/flyout/SelectedItemsFlyout';
 
 function App() {
   const { theme, toggleTheme } = useTheme();
+
+  const queryClient = useQueryClient();
 
   const [searchParams, setSearchParams] =
     useSearchParams();
@@ -36,53 +31,11 @@ function App() {
   const [search, setSearch] =
     useLocalStorage('search', '');
 
-  const [characters, setCharacters] =
-    useState<Character[]>([]);
-
-  const [loading, setLoading] =
-    useState(false);
-
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    const loadCharacters = async () => {
-      setLoading(true);
-
-      setError('');
-
-      try {
-        const url = search
-          ? `https://rickandmortyapi.com/api/character/?page=${page}&name=${search}`
-          : `https://rickandmortyapi.com/api/character?page=${page}`;
-
-        const response = await fetch(url);
-
-        const data = await response.json();
-
-        if (response.status === 404) {
-          setCharacters([]);
-
-          setLoading(false);
-
-          return;
-        }
-
-        if (!response.ok) {
-          throw new Error();
-        }
-
-        setCharacters(data.results);
-
-        setLoading(false);
-      } catch {
-        setError('Something went wrong');
-
-        setLoading(false);
-      }
-    };
-
-    loadCharacters();
-  }, [page, search]);
+  const {
+    data: characters = [],
+    isLoading,
+    error,
+  } = useCharactersQuery(page, search);
 
   const handleSearch = () => {
     const trimmedSearch = search.trim();
@@ -95,6 +48,10 @@ function App() {
   };
 
   const nextPage = () => {
+    if (page >= 42) {
+      return;
+    }
+
     setSearchParams({
       page: String(page + 1),
     });
@@ -110,6 +67,16 @@ function App() {
     });
   };
 
+  const refreshData = () => {
+    queryClient.invalidateQueries({
+      queryKey: ['characters'],
+    });
+
+    queryClient.invalidateQueries({
+      queryKey: ['character'],
+    });
+  };
+
   return (
     <div className="app">
       <nav className="nav">
@@ -121,11 +88,14 @@ function App() {
           Home
         </button>
 
-
         <button
           onClick={() => navigate('/about')}
         >
           About
+        </button>
+
+        <button onClick={refreshData}>
+          Refresh
         </button>
       </nav>
 
@@ -139,13 +109,15 @@ function App() {
         onSearch={handleSearch}
       />
 
-      {loading && <Loader />}
+      {isLoading && <Loader />}
 
-      {error && <h2>{error}</h2>}
+      {error && (
+        <h2>Something went wrong</h2>
+      )}
 
       <div className="content-layout">
         <div className="results-side">
-          {!loading && !error && (
+          {!isLoading && !error && (
             <>
               <Results
                 characters={characters}
@@ -171,6 +143,7 @@ function App() {
           <Outlet />
         </div>
       </div>
+
       <SelectedItemsFlyout />
     </div>
   );

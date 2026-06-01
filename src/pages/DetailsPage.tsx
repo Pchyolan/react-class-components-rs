@@ -1,12 +1,10 @@
-import { useEffect, useState } from 'react';
-
 import {
   Link,
   useParams,
   useSearchParams,
 } from 'react-router-dom';
 
-import type { Character } from '../types';
+import { useCharacterQuery } from '../hooks/useCharacterQuery';
 
 function DetailsPage() {
   const { id } = useParams();
@@ -17,25 +15,12 @@ function DetailsPage() {
   const page =
     searchParams.get('page') || '1';
 
-  const [character, setCharacter] =
-    useState<Character | null>(null);
+  const {
+    data: character,
+    isLoading,
+  } = useCharacterQuery(id!);
 
-  const [loading, setLoading] =
-    useState(true);
-
-  useEffect(() => {
-    fetch(
-      `https://rickandmortyapi.com/api/character/${id}`
-    )
-      .then((response) => response.json())
-      .then((data) => {
-        setCharacter(data);
-
-        setLoading(false);
-      });
-  }, [id]);
-
-  if (loading) {
+  if (isLoading) {
     return <h2>Loading...</h2>;
   }
 
