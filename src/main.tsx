@@ -1,5 +1,3 @@
-import React from 'react';
-
 import ReactDOM from 'react-dom/client';
 
 import {
@@ -7,6 +5,11 @@ import {
   Route,
   Routes,
 } from 'react-router-dom';
+
+import {
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 
 import App from './App';
 
@@ -18,31 +21,37 @@ import DetailsPage from './pages/DetailsPage';
 
 import NotFoundPage from './pages/NotFoundPage';
 
+import { ThemeProvider } from './context/ThemeContext';
+
+const queryClient = new QueryClient();
+
 ReactDOM.createRoot(
-  document.getElementById('root')!
+  document.getElementById('root')!,
 ).render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <ErrorBoundary>
-        <Routes>
-          <Route path="/" element={<App />}>
-            <Route
-              path="details/:id"
-              element={<DetailsPage />}
-            />
-          </Route>
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <BrowserRouter>
+          <ErrorBoundary>
+            <Routes>
+              <Route path="/" element={<App />}>
+                <Route
+                  path="details/:id"
+                  element={<DetailsPage />}
+                />
+              </Route>
 
-          <Route
-            path="/about"
-            element={<AboutPage />}
-          />
+              <Route
+                path="/about"
+                element={<AboutPage />}
+              />
 
-          <Route
-            path="*"
-            element={<NotFoundPage />}
-          />
-        </Routes>
-      </ErrorBoundary>
-    </BrowserRouter>
-  </React.StrictMode>
+              <Route
+                path="*"
+                element={<NotFoundPage />}
+              />
+            </Routes>
+          </ErrorBoundary>
+        </BrowserRouter>
+      </ThemeProvider>
+    </QueryClientProvider>
 );
